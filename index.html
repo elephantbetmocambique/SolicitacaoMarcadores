@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f3a93">
+<title>Solicitação de Marcadores</title>
+<style>
+  :root {
+    --azul: #1f3a93;
+    --azul-esc: #0f1f5c;
+    --rosa: #e0306e;
+    --rosa-esc: #b8235a;
+    --verde: #1b7f4b;
+    --fundo: #f4f5fa;
+    --papel: #ffffff;
+    --texto: #1b1f33;
+    --suave: #646b86;
+    --linha: #d9dcea;
+    --raio: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fundo); color: var(--texto);
+    font-family: "Segoe UI", "Open Sans", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    font-size: 16px; line-height: 1.45;
+  }
+  body::before, body::after { content: ""; display: block; height: 10px; background: var(--azul); position: fixed; left: 0; right: 0; z-index: 5; }
+  body::before { top: 0; }
+  body::after { bottom: 0; }
+  #app { max-width: 980px; margin: 0 auto; padding: 22px 14px 40px; }
+
+  h1, h2 { margin: 0 0 14px; color: var(--rosa); font-weight: 800; letter-spacing: -0.01em; }
+  h1 { font-size: 1.7rem; text-align: center; }
+  h2 { font-size: 1.3rem; }
+
+  .card { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px 16px; }
+  .narrow { max-width: 460px; margin: 0 auto; }
+
+  label { display: block; margin: 18px 0 6px; font-weight: 700; color: var(--azul); }
+  label.mini { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; font-size: .9rem; }
+  input, select, textarea {
+    width: 100%; min-height: 46px; padding: 9px 12px; font: inherit; color: var(--texto);
+    background: #fff; border: 2px solid var(--azul-esc); border-radius: 6px;
+  }
+  input:disabled, select:disabled { background: #eef0f7; border-color: var(--linha); color: var(--suave); }
+  input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--azul); }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+    outline: 3px solid var(--rosa); outline-offset: 2px;
+  }
+  .filtros input, .filtros select { width: auto; flex: 1 1 150px; min-height: 42px; border-width: 1px; border-color: var(--linha); }
+  .filtros input[type="date"] { flex: 0 1 150px; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+
+  .btn {
+    min-height: 46px; padding: 10px 20px; border: 0; border-radius: 6px; cursor: pointer;
+    font: inherit; font-weight: 700; color: #fff; background: var(--azul);
+  }
+  .btn:hover:not(:disabled) { background: var(--azul-esc); }
+  .btn.rosa { background: var(--rosa); }
+  .btn.rosa:hover:not(:disabled) { background: var(--rosa-esc); }
+  .btn.sec { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
+  .btn.sec:hover:not(:disabled) { background: #eef0fb; }
+  .btn.peq { min-height: 34px; padding: 4px 10px; font-size: .85rem; }
+  .btn:disabled { background: #e6e7ee; color: #9a9fb3; border: 1px solid #cfd2e0; cursor: not-allowed; }
+  .btn.largo { width: 100%; margin-top: 16px; }
+
+  .cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .cab .quem { font-size: .9rem; color: var(--suave); }
+  .cab .quem b { color: var(--azul); }
+  nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  nav.tabs button {
+    flex: 1 1 auto; min-height: 42px; padding: 6px 14px; border: 1px solid var(--linha); border-radius: 6px;
+    background: #fff; color: var(--azul); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  nav.tabs button[aria-current="page"] { background: var(--azul); color: #fff; border-color: var(--azul); }
+
+  .linha-topo { display: flex; justify-content: space-between; align-items: end; gap: 10px; }
+  .linha-topo label { margin-bottom: 6px; }
+  .badge { font-weight: 700; color: var(--azul); font-size: .95rem; white-space: nowrap; padding-bottom: 6px; }
+  .agsel { min-height: 28px; margin-top: 8px; font-weight: 800; font-size: 1.1rem; color: var(--azul-esc); }
+  .info { padding: 10px 12px; background: #eef0f7; border-radius: 6px; color: var(--suave); }
+  .estado { min-height: 24px; margin-top: 16px; font-weight: 700; }
+  .estado.bloq { color: var(--rosa); }
+  .estado.ok { color: var(--verde); }
+  .estado.nota { color: var(--azul); }
+  .vazio { padding: 28px 10px; text-align: center; color: var(--suave); }
+  .aviso { padding: 10px 12px; margin: 0 0 14px; border-left: 4px solid var(--azul); background: #eef0fb; font-size: .92rem; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { color: var(--azul); font-weight: 700; white-space: nowrap; background: #f8f9fd; }
+  td.num, th.num { text-align: right; }
+  td small { display: block; color: var(--suave); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: .8rem; font-weight: 700; }
+  .tag.anul { background: #fde3ec; color: var(--rosa-esc); }
+  .tag.val { background: #dff3e8; color: var(--verde); }
+  .tag.off { background: #e6e7ee; color: var(--suave); }
+  .pag { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: .9rem; color: var(--suave); }
+  .acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  dialog { border: 0; border-radius: var(--raio); padding: 0; width: min(560px, 94vw); max-height: 92vh; overflow: auto; }
+  dialog::backdrop { background: rgba(15, 31, 92, .55); }
+  dialog form { padding: 18px 16px; }
+  dialog h2 { margin-bottom: 4px; }
+  .dacoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .derr { margin-top: 10px; color: var(--rosa-esc); font-weight: 700; }
+  .check { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; font-weight: 600; color: var(--texto); }
+  .lista-erros { max-height: 160px; overflow: auto; margin: 6px 0 0; padding-left: 18px; font-size: .88rem; color: var(--rosa-esc); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: 92vw; padding: 12px 18px; border-radius: 8px; color: #fff; font-weight: 600; z-index: 20;
+    transition: opacity .2s, transform .2s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.ok { background: var(--verde); }
+  #toast.erro { background: var(--rosa-esc); }
+
+  @media (max-width: 560px) {
+    h1 { font-size: 1.45rem; }
+    .hide-m { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+
+<div id="app"><p class="vazio">A carregar…</p></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO — preencher com os dados do seu projecto Supabase
+   (Project Settings > API). A chave "anon" é pública por desenho; a
+   segurança está nas regras RLS e nas funções da base de dados.
+   NUNCA colocar aqui a chave "service_role".
+   ===================================================================== */
+const SUPABASE_URL = 'https://SEU-PROJECTO.supabase.co';
+const SUPABASE_ANON_KEY = 'SUA-CHAVE-ANON';
+
+const INTERVALO_DIAS = 60;   // só para mostrar datas; a regra real está no servidor
+const POR_PAGINA = 25;
+
+/* ===================== Utilitários ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hojeISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Maputo' });
+const fmt = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+const fmtTs = ts => ts ? new Date(ts).toLocaleString('pt-PT', { timeZone: 'Africa/Maputo', dateStyle: 'short', timeStyle: 'short' }) : '';
+const addDias = (iso, n) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+};
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const limpaTxt = s => String(s ?? '').replace(/[,()%*\\]/g, ' ').trim();
+
+function toast(msg, tipo = 'ok') {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'show ' + tipo;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = ''; }, 5000);
+}
+
+function descarregar(nome, texto, mime = 'text/csv;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([texto], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const csvCel = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+
+function paginacao(pagina, total) {
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  return `<div class="pag">
+    <button class="btn sec peq" data-p="${pagina - 1}" ${pagina <= 0 ? 'disabled' : ''}>Anterior</button>
+    <span>Página ${pagina + 1} de ${paginas} (${total} registos)</span>
+    <button class="btn sec peq" data-p="${pagina + 1}" ${pagina + 1 >= paginas ? 'disabled' : ''}>Seguinte</button>
+  </div>`;
+}
+
+/* Diálogo genérico. handler(form) pode lançar Error para mostrar mensagem. */
+function dialogo({ titulo, corpo, ok = 'Guardar', rosa = false, handler }) {
+  const d = $('#dlg');
+  d.innerHTML = `<form>
+    <h2>${esc(titulo)}</h2>
+    ${corpo}
+    <div class="derr" role="alert"></div>
+    <div class="dacoes">
+      <button type="button" class="btn sec" data-fechar>Cancelar</button>
+      <button type="submit" class="btn ${rosa ? 'rosa' : ''}">${esc(ok)}</button>
+    </div></form>`;
+  const form = $('form', d);
+  $('[data-fechar]', d).onclick = () => d.close();
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const botao = $('button[type=submit]', form);
+    botao.disabled = true;
+    $('.derr', form).textContent = '';
+    try { await handler(form); d.close(); }
+    catch (err) { $('.derr', form).textContent = err.message || 'Ocorreu um erro.'; botao.disabled = false; }
+  };
+  d.showModal();
+  return form;
+}
+
+/* ===================== Estado global ===================== */
+const S = { sb: null, perfil: null, areas: null, sel: null, agArea: [], hist: { page: 0, f: {} }, ag: { page: 0, f: {} } };
+const isAdmin = () => S.perfil && S.perfil.papel === 'admin';
+const app = () => $('#app');
+
+function erroLegivel(error) {
+  if (!error) return '';
+  const m = error.message || String(error);
+  if (/duplicate key|23505/.test(m)) return 'Já existe um registo com esse identificador.';
+  if (/permission denied|row-level security/i.test(m)) return 'Sem permissão para esta operação.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem ligação à internet ou ao servidor. Tente novamente.';
+  return m;
+}
+
+async function obterAreas(forcar = false) {
+  if (!S.areas || forcar) {
+    const { data, error } = await S.sb.rpc('lista_areas');
+    if (error) throw new Error(erroLegivel(error));
+    S.areas = data || [];
+  }
+  return S.areas;
+}
+
+/* ===================== Arranque e autenticação ===================== */
+async function arrancar() {
+  if (SUPABASE_URL.includes('SEU-PROJECTO') || SUPABASE_ANON_KEY.includes('SUA-CHAVE')) {
+    app().innerHTML = `<div class="card narrow"><h2>Configuração em falta</h2>
+      <p>Abra o ficheiro <b>index.html</b> e preencha <b>SUPABASE_URL</b> e <b>SUPABASE_ANON_KEY</b> no topo do script.</p></div>`;
+    return;
+  }
+  // Corrige erros comuns ao colar: espaços, barra final ou caminho a mais (ex.: /rest/v1/)
+  const url = SUPABASE_URL.trim().replace(/\/(rest|auth|storage|realtime)\/v1.*$/i, '').replace(/\/+$/, '');
+  S.sb = supabase.createClient(url, SUPABASE_ANON_KEY.trim());
+  S.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { S.perfil = null; ecraLogin(); } });
+  const { data: { session } } = await S.sb.auth.getSession();
+  if (session) await entrar(session.user); else ecraLogin();
+}
+
+function ecraLogin(msg = '') {
+  app().innerHTML = `<div class="card narrow">
+    <h1>Solicitação de Marcadores</h1>
+    <form id="f-login" autocomplete="on">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pass">Palavra-passe</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+      <div class="estado bloq" id="login-erro" role="alert">${esc(msg)}</div>
+      <button class="btn rosa largo" type="submit">Entrar</button>
+    </form></div>`;
+  $('#f-login').onsubmit = async e => {
+    e.preventDefault();
+    const b = $('button', e.target); b.disabled = true;
+    const { data, error } = await S.sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#pass').value });
+    if (error) {
+      $('#login-erro').textContent = /Invalid login/i.test(error.message) ? 'Email ou palavra-passe incorrectos.' : erroLegivel(error);
+      b.disabled = false; return;
+    }
+    await entrar(data.user);
+  };
+}
+
+async function entrar(user) {
+  const { data, error } = await S.sb.from('perfis').select('*').eq('id', user.id).maybeSingle();
+  if (error || !data) { await S.sb.auth.signOut(); ecraLogin('Não foi possível carregar o seu perfil. Contacte o administrador.'); return; }
+  if (!data.activo) { await S.sb.auth.signOut(); ecraLogin('A sua conta está inactiva. Contacte o administrador.'); return; }
+  S.perfil = data; S.areas = null; S.sel = null;
+  ecraBase();
+}
+
+function ecraBase() {
+  const admin = isAdmin();
+  const tabs = [['solicitar', 'Solicitação'], ['historico', 'Histórico']];
+  if (admin) tabs.push(['agentes', 'Agentes'], ['utilizadores', 'Utilizadores']);
+  app().innerHTML = `
+    <div class="cab">
+      <div class="quem">Sessão: <b>${esc(S.perfil.nome || 'Utilizador')}</b> (${admin ? 'administrador' : 'assistente'})</div>
+      <button class="btn sec peq" id="sair">Terminar sessão</button>
+    </div>
+    <nav class="tabs" aria-label="Secções">${tabs.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</nav>
+    <main id="view"></main>`;
+  $('#sair').onclick = () => S.sb.auth.signOut();
+  $('nav.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) mostrar(b.dataset.tab); };
+  mostrar('solicitar');
+}
+
+async function mostrar(tab) {
+  document.querySelectorAll('nav.tabs button').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#view').innerHTML = '<p class="vazio">A carregar…</p>';
+  try {
+    if (tab === 'solicitar') await viewSolicitar();
+    else if (tab === 'historico') await viewHistorico();
+    else if (tab === 'agentes') await viewAgentes();
+    else if (tab === 'utilizadores') await viewUtilizadores();
+  } catch (err) {
+    $('#view').innerHTML = `<div class="card"><p class="estado bloq">${esc(erroLegivel(err))}</p></div>`;
+  }
+}
+
+/* ===================== Solicitação de Marcadores ===================== */
+async function viewSolicitar() {
+  const admin = isAdmin();
+  const hoje = hojeISO();
+  const areas = await obterAreas(true);
+  S.sel = null; S.agArea = [];
+  $('#view').innerHTML = `
+  <section class="card narrow">
+    <h1>Solicitação de Marcadores</h1>
+    <div class="linha-topo">
+      <label for="area">Área Comercial</label>
+      <span class="badge" id="nag">N.º Agentes: –</span>
+    </div>
+    <select id="area">
+      <option value="">Seleccione a área…</option>
+      ${areas.map(a => `<option value="${esc(a.area)}">${esc(a.area)}</option>`).join('')}
+    </select>
+
+    <label for="idag">Dados do Agente</label>
+    <input id="idag" placeholder="Insira o ID do Agente" autocomplete="off" disabled>
+    <input id="nomeag" list="dl-ag" placeholder="Ou pesquise pelo nome do agente" autocomplete="off" disabled style="margin-top:8px">
+    <datalist id="dl-ag"></datalist>
+    <div class="agsel" id="agsel" aria-live="polite"></div>
+
+    <label for="qtd">Quantidade de Marcador</label>
+    <input id="qtd" type="number" min="1" max="10" step="1" value="1" inputmode="numeric">
+
+    <label for="dt">Data da entrega</label>
+    ${admin
+      ? `<input id="dt" type="date" max="${hoje}" value="${hoje}">`
+      : `<div class="info" id="dt">Hoje, ${fmt(hoje)}</div>`}
+
+    <div class="estado" id="estado" aria-live="polite"></div>
+    <button class="btn rosa largo" id="btn" disabled>Registar Entrega</button>
+  </section>`;
+
+  const el = { area: $('#area'), id: $('#idag'), nome: $('#nomeag'), dl: $('#dl-ag'), sel: $('#agsel'), qtd: $('#qtd'), est: $('#estado'), btn: $('#btn'), nag: $('#nag') };
+  let porId = new Map(), porRotulo = new Map();
+  const rotulo = a => `${a.nome_agente} (${a.id_agente})`;
+
+  const limparSel = () => { S.sel = null; el.sel.textContent = ''; el.est.textContent = ''; el.est.className = 'estado'; el.btn.disabled = true; };
+
+  el.area.onchange = async () => {
+    limparSel(); el.id.value = ''; el.nome.value = '';
+    const area = el.area.value;
+    if (!area) { el.id.disabled = el.nome.disabled = true; el.nag.textContent = 'N.º Agentes: –'; return; }
+    el.nag.textContent = 'A carregar…';
+    const { data, error } = await S.sb.from('agentes').select('id,id_agente,nome_agente')
+      .eq('area', area).eq('activo', true).order('nome_agente').limit(1000);
+    if (error) { toast(erroLegivel(error), 'erro'); return; }
+    S.agArea = data || [];
+    porId = new Map(S.agArea.map(a => [a.id_agente.toLowerCase(), a]));
+    porRotulo = new Map(S.agArea.map(a => [rotulo(a), a]));
+    el.dl.innerHTML = S.agArea.map(a => `<option value="${esc(rotulo(a))}"></option>`).join('');
+    el.nag.textContent = 'N.º Agentes: ' + S.agArea.length;
+    el.id.disabled = el.nome.disabled = false;
+    el.id.focus();
+  };
+
+  const escolher = a => { S.sel = a; el.sel.textContent = a.nome_agente; actualizarEstado(); };
+
+  el.id.oninput = () => {
+    const v = el.id.value.trim().toLowerCase();
+    el.nome.value = '';
+    if (!v) { limparSel(); return; }
+    const a = porId.get(v);
+    if (a) escolher(a);
+    else { limparSel(); el.sel.textContent = 'Agente não encontrado nesta área'; el.sel.style.color = 'var(--rosa)'; return; }
+    el.sel.style.color = '';
+  };
+  el.nome.oninput = () => {
+    const a = porRotulo.get(el.nome.value);
+    if (a) { el.id.value = a.id_agente; el.sel.style.color = ''; escolher(a); }
+    else if (!el.nome.value) { el.id.value = ''; limparSel(); }
+  };
+
+  const dataEfectiva = () => admin ? ($('#dt').value || hoje) : hoje;
+
+  async function actualizarEstado() {
+    const a = S.sel;
+    if (!a) return;
+    el.btn.disabled = true; el.est.className = 'estado'; el.est.textContent = 'A verificar…';
+    const { data, error } = await S.sb.from('entregas').select('data_entrega')
+      .eq('agente_id', a.id).eq('anulada', false).order('data_entrega', { ascending: false }).limit(1);
+    if (!S.sel || S.sel.id !== a.id) return;           // a selecção mudou entretanto
+    if (error) { el.est.className = 'estado bloq'; el.est.textContent = erroLegivel(error); return; }
+    const ultima = data && data[0] ? data[0].data_entrega : null;
+
+    if (dataEfectiva() !== hoje) {
+      el.est.className = 'estado nota';
+      el.est.textContent = `Data diferente de hoje: a regra dos ${INTERVALO_DIAS} dias não é aplicada (correcção/histórico).` + (ultima ? ` Última entrega registada: ${fmt(ultima)}.` : '');
+      el.btn.disabled = false; return;
+    }
+    if (ultima && hoje < addDias(ultima, INTERVALO_DIAS)) {
+      el.est.className = 'estado bloq';
+      el.est.textContent = `Bloqueado: Última entrega em ${fmt(ultima)}. Próxima entrega disponível em: ${fmt(addDias(ultima, INTERVALO_DIAS))}`;
+      el.btn.disabled = true; return;
+    }
+    el.est.className = 'estado ok';
+    el.est.textContent = ultima ? `Elegível para nova entrega (última entrega em ${fmt(ultima)}).` : 'Sem entregas anteriores. Elegível para nova entrega.';
+    el.btn.disabled = false;
+  }
+  if (admin) $('#dt').onchange = actualizarEstado;
+
+  el.btn.onclick = async () => {
+    const a = S.sel;
+    const q = parseInt(el.qtd.value, 10);
+    if (!a) return;
+    if (!(q >= 1 && q <= 10)) { toast('Indique uma quantidade entre 1 e 10.', 'erro'); return; }
+    if (!confirm(`Registar ${q} marcador(es) para ${a.nome_agente}?`)) return;
+    el.btn.disabled = true;
+    const { error } = await S.sb.rpc('registar_entrega', {
+      p_agente_id: a.id, p_quantidade: q, p_data: admin ? dataEfectiva() : null
+    });
+    if (error) { toast(erroLegivel(error), 'erro'); await actualizarEstado(); return; }
+    toast(`Entrega registada: ${q} marcador(es) para ${a.nome_agente}.`);
+    el.id.value = ''; el.nome.value = ''; el.qtd.value = 1;
+    if (admin) $('#dt').value = hoje;
+    limparSel(); el.id.focus();
+  };
+}
+
+/* ===================== Histórico ===================== */
+function consultaHistorico(f) {
+  let q = S.sb.from('entregas').select(
+    `id,agente_id,quantidade,data_entrega,anulada,motivo_anulacao,criado_em,alterado_em,
+     agentes!inner(id_agente,nome_agente,area),
+     registador:perfis!entregas_registado_por_fkey(nome),
+     editor:perfis!entregas_alterado_por_fkey(nome)`, { count: 'exact' });
+  if (f.area) q = q.eq('agentes.area', f.area);
+  const t = limpaTxt(f.texto);
+  if (t) q = q.or(`id_agente.ilike.%${t}%,nome_agente.ilike.%${t}%`, { referencedTable: 'agentes' });
+  if (f.de) q = q.gte('data_entrega', f.de);
+  if (f.ate) q = q.lte('data_entrega', f.ate);
+  if (f.estado === 'validas') q = q.eq('anulada', false);
+  if (f.estado === 'anuladas') q = q.eq('anulada', true);
+  return q.order('data_entrega', { ascending: false }).order('criado_em', { ascending: false });
+}
+
+async function viewHistorico() {
+  const areas = await obterAreas();
+  const f = S.hist.f;
+  $('#view').innerHTML = `<section class="card">
+    <h2>Histórico de entregas</h2>
+    <div class="filtros">
+      <select id="f-area" aria-label="Área Comercial"><option value="">Todas as áreas</option>
+        ${areas.map(a => `<option value="${esc(a.area)}" ${f.area === a.area ? 'selected' : ''}>${esc(a.area)}</option>`).join('')}</select>
+      <input id="f-txt" placeholder="ID ou nome do agente" value="${esc(f.texto || '')}" aria-label="Pesquisar agente">
+      <label class="mini">De <input id="f-de" type="date" value="${esc(f.de || '')}"></label>
+      <label class="mini">Até <input id="f-ate" type="date" value="${esc(f.ate || '')}"></label>
+      <select id="f-est" aria-label="Estado">
+        <option value="">Todas</option>
+        <option value="validas" ${f.estado === 'validas' ? 'selected' : ''}>Válidas</option>
+        <option value="anuladas" ${f.estado === 'anuladas' ? 'selected' : ''}>Anuladas</option></select>
+      <button class="btn" id="f-ok">Pesquisar</button>
+      <button class="btn sec" id="f-csv">Exportar CSV</button>
+    </div>
+    <div id="hist-res"></div></section>`;
+
+  const lerFiltros = () => ({ area: $('#f-area').value, texto: $('#f-txt').value.trim(), de: $('#f-de').value, ate: $('#f-ate').value, estado: $('#f-est').value });
+  $('#f-ok').onclick = () => { S.hist.f = lerFiltros(); S.hist.page = 0; carregarHistorico(); };
+  $('#f-txt').onkeydown = e => { if (e.key === 'Enter') $('#f-ok').click(); };
+  $('#f-csv').onclick = () => exportarHistorico(lerFiltros());
+  carregarHistorico();
+}
+
+async function carregarHistorico() {
+  const box = $('#hist-res');
+  box.innerHTML = '<p class="vazio">A carregar…</p>';
+  const p = S.hist.page;
+  const { data, error, count } = await consultaHistorico(S.hist.f).range(p * POR_PAGINA, p * POR_PAGINA + POR_PAGINA - 1);
+  if (error) { box.innerHTML = `<p class="estado bloq">${esc(erroLegivel(error))}</p>`; return; }
+  if (!data.length) { box.innerHTML = '<p class="vazio">Nenhuma entrega encontrada com estes filtros.</p>'; return; }
+  const admin = isAdmin();
+  box.innerHTML = `<div class="scroll"><table>
+    <thead><tr><th>Data</th><th>ID</th><th>Agente</th><th>Área</th><th class="num">Qtd.</th><th class="hide-m">Registado por</th><th>Estado</th>${admin ? '<th>Acções</th>' : ''}</tr></thead>
+    <tbody>${data.map(r => `<tr>
+      <td>${fmt(r.data_entrega)}${r.alterado_em ? `<small>alterado ${fmtTs(r.alterado_em)}${r.editor ? ' por ' + esc(r.editor.nome) : ''}</small>` : ''}</td>
+      <td>${esc(r.agentes.id_agente)}</td>
+      <td>${esc(r.agentes.nome_agente)}</td>
+      <td>${esc(r.agentes.area)}</td>
+      <td class="num">${r.quantidade}</td>
+      <td class="hide-m">${esc(r.registador ? r.registador.nome : '—')}<small>${fmtTs(r.criado_em)}</small></td>
+      <td>${r.anulada ? `<span class="tag anul">Anulada</span><small>${esc(r.motivo_anulacao || '')}</small>` : '<span class="tag val">Válida</span>'}</td>
+      ${admin ? `<td><div class="acoes">${r.anulada ? '' :
+        `<button class="btn sec peq" data-edit="${r.id}" data-d="${r.data_entrega}" data-q="${r.quantidade}" data-n="${esc(r.agentes.nome_agente)}">Editar</button>
+         <button class="btn sec peq" data-anul="${r.id}" data-n="${esc(r.agentes.nome_agente)}">Anular</button>`}</div></td>` : ''}
+    </tr>`).join('')}</tbody></table></div>${paginacao(p, count || 0)}`;
+
+  box.onclick = e => {
+    const pg = e.target.closest('[data-p]');
+    if (pg && !pg.disabled) { S.hist.page = Number(pg.dataset.p); carregarHistorico(); return; }
+    const ed = e.target.closest('[data-edit]');
+    if (ed) editarEntrega(ed.dataset);
+    const an = e.target.closest('[data-anul]');
+    if (an) anularEntrega(an.dataset);
+  };
+}
+
+function editarEntrega(d) {
+  dialogo({
+    titulo: 'Editar entrega',
+    corpo: `<p>${esc(d.n)}</p>
+      <label for="e-data">Data da entrega</label>
+      <input id="e-data" type="date" max="${hojeISO()}" value="${esc(d.d)}" required>
+      <label for="e-qtd">Quantidade</label>
+      <input id="e-qtd" type="number" min="1" max="10" value="${esc(d.q)}" required>`,
+    handler: async form => {
+      const { error } = await S.sb.rpc('editar_entrega', {
+        p_entrega_id: d.edit, p_nova_data: $('#e-data', form).value, p_nova_quantidade: parseInt($('#e-qtd', form).value, 10)
+      });
+      if (error) throw new Error(erroLegivel(error));
+      toast('Entrega actualizada.'); carregarHistorico();
+    }
+  });
+}
+
+function anularEntrega(d) {
+  dialogo({
+    titulo: 'Anular entrega', ok: 'Anular entrega', rosa: true,
+    corpo: `<p>${esc(d.n)}. Uma entrega anulada deixa de contar para o intervalo de ${INTERVALO_DIAS} dias e não pode ser reposta.</p>
+      <label for="a-motivo">Motivo da anulação</label>
+      <textarea id="a-motivo" rows="3" required></textarea>`,
+    handler: async form => {
+      const { error } = await S.sb.rpc('anular_entrega', { p_entrega_id: d.anul, p_motivo: $('#a-motivo', form).value });
+      if (error) throw new Error(erroLegivel(error));
+      toast('Entrega anulada.'); carregarHistorico();
+    }
+  });
+}
+
+async function exportarHistorico(f) {
+  toast('A preparar o ficheiro…');
+  const linhas = [['Data', 'ID Agente', 'Agente', 'Área', 'Quantidade', 'Estado', 'Motivo anulação', 'Registado por', 'Registado em'].map(csvCel).join(';')];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await consultaHistorico(f).range(de, de + 999);
+    if (error) { toast(erroLegivel(error), 'erro'); return; }
+    data.forEach(r => linhas.push([fmt(r.data_entrega), r.agentes.id_agente, r.agentes.nome_agente, r.agentes.area, r.quantidade,
+      r.anulada ? 'Anulada' : 'Válida', r.motivo_anulacao || '', r.registador ? r.registador.nome : '', fmtTs(r.criado_em)].map(csvCel).join(';')));
+    if (data.length < 1000) break;
+  }
+  descarregar(`historico_marcadores_${hojeISO()}.csv`, '\ufeff' + linhas.join('\r\n'));
+  toast(`Ficheiro exportado (${linhas.length - 1} linhas).`);
+}
+
+/* ===================== Agentes (admin) ===================== */
+async function viewAgentes() {
+  const areas = await obterAreas(true);
+  const f = S.ag.f;
+  $('#view').innerHTML = `<section class="card">
+    <h2>Agentes</h2>
+    <div class="filtros">
+      <input id="g-txt" placeholder="ID ou nome" value="${esc(f.texto || '')}" aria-label="Pesquisar agente">
+      <select id="g-area" aria-label="Área"><option value="">Todas as áreas</option>
+        ${areas.map(a => `<option value="${esc(a.area)}" ${f.area === a.area ? 'selected' : ''}>${esc(a.area)} (${a.total})</option>`).join('')}</select>
+      <select id="g-est" aria-label="Estado">
+        <option value="">Todos</option>
+        <option value="activos" ${f.estado === 'activos' ? 'selected' : ''}>Activos</option>
+        <option value="inactivos" ${f.estado === 'inactivos' ? 'selected' : ''}>Inactivos</option></select>
+      <button class="btn" id="g-ok">Pesquisar</button>
+    </div>
+    <div class="filtros">
+      <button class="btn rosa" id="g-novo">Novo agente</button>
+      <button class="btn sec" id="g-imp">Importar CSV</button>
+      <button class="btn sec" id="g-mod">Descarregar modelo CSV</button>
+      <input id="g-file" type="file" accept=".csv,text/csv" hidden>
+    </div>
+    <div id="ag-res"></div></section>`;
+  $('#g-ok').onclick = () => { S.ag.f = { texto: $('#g-txt').value.trim(), area: $('#g-area').value, estado: $('#g-est').value }; S.ag.page = 0; carregarAgentes(); };
+  $('#g-txt').onkeydown = e => { if (e.key === 'Enter') $('#g-ok').click(); };
+  $('#g-novo').onclick = () => formAgente(null);
+  $('#g-mod').onclick = () => descarregar('modelo_importacao_agentes.csv', '\ufeffIDAgente;NomeAgente;Area\r\nA0001;NOME DO AGENTE;Maputo 01\r\n');
+  $('#g-imp').onclick = () => $('#g-file').click();
+  $('#g-file').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) lerCSVAgentes(file); };
+  carregarAgentes();
+}
+
+async function carregarAgentes() {
+  const box = $('#ag-res');
+  box.innerHTML = '<p class="vazio">A carregar…</p>';
+  const f = S.ag.f, p = S.ag.page;
+  let q = S.sb.from('agentes').select('*', { count: 'exact' });
+  const t = limpaTxt(f.texto);
+  if (t) q = q.or(`id_agente.ilike.%${t}%,nome_agente.ilike.%${t}%`);
+  if (f.area) q = q.eq('area', f.area);
+  if (f.estado === 'activos') q = q.eq('activo', true);
+  if (f.estado === 'inactivos') q = q.eq('activo', false);
+  const { data, error, count } = await q.order('area').order('nome_agente').range(p * POR_PAGINA, p * POR_PAGINA + POR_PAGINA - 1);
+  if (error) { box.innerHTML = `<p class="estado bloq">${esc(erroLegivel(error))}</p>`; return; }
+  if (!data.length) { box.innerHTML = '<p class="vazio">Nenhum agente encontrado. Adicione um agente ou importe um ficheiro CSV.</p>'; return; }
+  box.innerHTML = `<div class="scroll"><table>
+    <thead><tr><th>ID</th><th>Nome</th><th>Área</th><th>Estado</th><th></th></tr></thead>
+    <tbody>${data.map(a => `<tr>
+      <td>${esc(a.id_agente)}</td><td>${esc(a.nome_agente)}</td><td>${esc(a.area)}</td>
+      <td><span class="tag ${a.activo ? 'val' : 'off'}">${a.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td><button class="btn sec peq" data-ag='${esc(JSON.stringify(a))}'>Editar</button></td></tr>`).join('')}</tbody></table></div>${paginacao(p, count || 0)}`;
+  box.onclick = e => {
+    const pg = e.target.closest('[data-p]');
+    if (pg && !pg.disabled) { S.ag.page = Number(pg.dataset.p); carregarAgentes(); return; }
+    const ed = e.target.closest('[data-ag]');
+    if (ed) formAgente(JSON.parse(ed.dataset.ag));
+  };
+}
+
+function formAgente(a) {
+  const novo = !a;
+  const areasLista = (S.areas || []).map(x => `<option value="${esc(x.area)}"></option>`).join('');
+  dialogo({
+    titulo: novo ? 'Novo agente' : 'Editar agente',
+    corpo: `<label for="g-id">ID do agente</label>
+      <input id="g-id" value="${esc(a?.id_agente || '')}" required>
+      <label for="g-nome">Nome</label>
+      <input id="g-nome" value="${esc(a?.nome_agente || '')}" required>
+      <label for="g-ar">Área Comercial</label>
+      <input id="g-ar" list="dl-areas" value="${esc(a?.area || '')}" required>
+      <datalist id="dl-areas">${areasLista}</datalist>
+      <label class="check"><input id="g-act" type="checkbox" ${(a ? a.activo : true) ? 'checked' : ''}> Agente activo</label>`,
+    handler: async form => {
+      const reg = { id_agente: $('#g-id', form).value.trim(), nome_agente: $('#g-nome', form).value.trim(), area: $('#g-ar', form).value.trim(), activo: $('#g-act', form).checked };
+      if (!reg.id_agente || !reg.nome_agente || !reg.area) throw new Error('Preencha o ID, o nome e a área.');
+      const r = novo ? await S.sb.from('agentes').insert(reg) : await S.sb.from('agentes').update(reg).eq('id', a.id);
+      if (r.error) throw new Error(/duplicate|23505/.test(r.error.message) ? 'Já existe um agente com esse ID.' : erroLegivel(r.error));
+      toast(novo ? 'Agente criado.' : 'Agente actualizado.');
+      S.areas = null; viewAgentes();
+    }
+  });
+}
+
+/* ---------- Importação CSV ---------- */
+// Nomes de cabeçalho aceites (já sem acentos, espaços e maiúsculas)
+const ALIAS_ID = ['idagente', 'iddoagente', 'id', 'codigo', 'codigoagente'];
+const ALIAS_NOME = ['nomeagente', 'nomedoagente', 'nome', 'agente'];
+const ALIAS_AREA = ['area', 'areacomercial', 'supervisor'];
+
+async function lerCSVAgentes(file) {
+  try {
+    // Codificação: UTF-16 (Excel "Texto Unicode"), UTF-8 ("CSV UTF-8") ou Windows-1252 (CSV normal do Excel PT)
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let texto;
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) texto = new TextDecoder('utf-16le').decode(bytes);
+    else if (bytes[0] === 0xFE && bytes[1] === 0xFF) texto = new TextDecoder('utf-16be').decode(bytes);
+    else {
+      try { texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch { texto = new TextDecoder('windows-1252').decode(bytes); }
+    }
+    texto = texto.replace(/^\ufeff/, '');
+
+    // Procura a linha de cabeçalhos (pode haver linhas de título antes) e o separador (; , ou tab)
+    const linhas = texto.split(/\r\n|\n|\r/);
+    let inicio = -1, sep = ';';
+    for (let i = 0; i < Math.min(linhas.length, 15); i++) {
+      const [s, n] = [';', ',', '\t'].map(c => [c, linhas[i].split(c).length - 1]).sort((a, b) => b[1] - a[1])[0];
+      if (n < 1) continue;
+      const cel = linhas[i].split(s).map(norm);
+      if (cel.some(c => ALIAS_ID.includes(c)) && cel.some(c => ALIAS_NOME.includes(c)) && cel.some(c => ALIAS_AREA.includes(c))) {
+        inicio = i; sep = s; break;
+      }
+    }
+    if (inicio < 0) {
+      const primeira = (linhas.find(l => l.trim()) || '(ficheiro vazio)').slice(0, 80);
+      toast(`Cabeçalhos não reconhecidos. Primeira linha lida: "${primeira}". Use as colunas IDAgente, NomeAgente e Area (descarregue o modelo).`, 'erro');
+      return;
+    }
+    const res = Papa.parse(linhas.slice(inicio).join('\n'), { header: true, delimiter: sep, skipEmptyLines: 'greedy' });
+    await pre_visualizar(res.data, res.meta.fields || [], inicio);
+  } catch (err) {
+    toast('Não foi possível ler o ficheiro: ' + erroLegivel(err), 'erro');
+  }
+}
+
+async function pre_visualizar(linhas, campos, deslocamento = 0) {
+  // Aceita cabeçalhos: IDAgente | NomeAgente | Area (ou Supervisor, que é o mesmo)
+  const achar = nomes => campos.find(c => nomes.includes(norm(c)));
+  const cId = achar(ALIAS_ID), cNome = achar(ALIAS_NOME), cArea = achar(ALIAS_AREA);
+  if (!cId || !cNome || !cArea) {
+    toast(`Cabeçalhos em falta. Colunas lidas: ${campos.join(' | ') || '(nenhuma)'}. Necessárias: IDAgente, NomeAgente, Area.`, 'erro'); return;
+  }
+  const validos = [], erros = [], vistos = new Map();
+  linhas.forEach((l, i) => {
+    const n = i + 2 + deslocamento;                    // linha no ficheiro (a seguir ao cabeçalho)
+    const id = String(l[cId] ?? '').trim(), nome = String(l[cNome] ?? '').trim(), area = String(l[cArea] ?? '').trim();
+    if (!id && !nome && !area) return;
+    if (!id) return erros.push(`Linha ${n}: ID em branco.`);
+    if (!nome) return erros.push(`Linha ${n}: nome em branco (ID ${id}).`);
+    if (!area) return erros.push(`Linha ${n}: área em branco (ID ${id}).`);
+    if (vistos.has(id.toLowerCase())) return erros.push(`Linha ${n}: ID ${id} repetido (já na linha ${vistos.get(id.toLowerCase())}).`);
+    vistos.set(id.toLowerCase(), n);
+    validos.push({ id_agente: id, nome_agente: nome, area });
+  });
+  if (!validos.length) { toast('Nenhuma linha válida encontrada no ficheiro.', 'erro'); return; }
+
+  const existentes = new Set((await obterAreas(true)).map(a => a.area));
+  const existentesNorm = new Map([...existentes].map(a => [norm(a), a]));
+  const novas = [...new Set(validos.map(v => v.area))].filter(a => !existentes.has(a));
+  const parecidas = novas.filter(a => existentesNorm.has(norm(a))).map(a => `"${a}" parece ser "${existentesNorm.get(norm(a))}"`);
+
+  dialogo({
+    titulo: 'Importar agentes', ok: `Importar ${validos.length} agentes`,
+    corpo: `<p><b>${validos.length}</b> linhas válidas${erros.length ? ` e <b>${erros.length}</b> com erros (serão ignoradas)` : ''}.
+        Agentes já existentes (mesmo ID) terão o nome e a área actualizados.</p>
+      ${erros.length ? `<ul class="lista-erros">${erros.slice(0, 100).map(e => `<li>${esc(e)}</li>`).join('')}${erros.length > 100 ? `<li>… e mais ${erros.length - 100} erros.</li>` : ''}</ul>` : ''}
+      ${parecidas.length ? `<p class="aviso"><b>Atenção:</b> nomes de área muito parecidos com áreas existentes:<br>${parecidas.map(esc).join('<br>')}<br>Corrija o ficheiro se for um erro de escrita.</p>` : ''}
+      ${novas.length ? `<p class="aviso">Áreas novas (${novas.length}): ${novas.slice(0, 30).map(esc).join(', ')}${novas.length > 30 ? '…' : ''}</p>
+        <label class="check"><input type="checkbox" id="conf-areas" required> Confirmo que as áreas novas estão correctas</label>` : ''}
+      <div class="info" id="prog" style="margin-top:12px" hidden></div>`,
+    handler: async form => {
+      const prog = $('#prog', form); prog.hidden = false;
+      let ins = 0, upd = 0;
+      for (let i = 0; i < validos.length; i += 500) {
+        prog.textContent = `A importar… ${Math.min(i + 500, validos.length)} de ${validos.length}`;
+        const { data, error } = await S.sb.rpc('importar_agentes', { p_linhas: validos.slice(i, i + 500) });
+        if (error) throw new Error(`Erro na importação (lote a partir da linha ${i + 2}): ${erroLegivel(error)}`);
+        ins += data.inseridos; upd += data.actualizados;
+      }
+      toast(`Importação concluída: ${ins} novos, ${upd} actualizados.`);
+      S.areas = null; viewAgentes();
+    }
+  });
+}
+
+/* ===================== Utilizadores (admin) ===================== */
+async function viewUtilizadores() {
+  const { data, error } = await S.sb.from('perfis').select('*').order('nome');
+  if (error) throw error;
+  $('#view').innerHTML = `<section class="card">
+    <h2>Utilizadores</h2>
+    <p class="aviso">Para criar um novo utilizador, use o painel do Supabase (Authentication → Users → Add user, com «Auto Confirm User» marcado). Depois de criado, ele aparece aqui como assistente.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Nome</th><th>Papel</th><th>Estado</th><th></th></tr></thead>
+      <tbody>${data.map(u => `<tr>
+        <td>${esc(u.nome || '(sem nome)')}</td>
+        <td>${u.papel === 'admin' ? 'Administrador' : 'Assistente'}</td>
+        <td><span class="tag ${u.activo ? 'val' : 'off'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td>${u.id === S.perfil.id ? '<small>(você)</small>' : `<button class="btn sec peq" data-u='${esc(JSON.stringify(u))}'>Editar</button>`}</td>
+      </tr>`).join('')}</tbody></table></div></section>`;
+  $('#view table').onclick = e => {
+    const b = e.target.closest('[data-u]');
+    if (b) formUtilizador(JSON.parse(b.dataset.u));
+  };
+}
+
+function formUtilizador(u) {
+  dialogo({
+    titulo: 'Editar utilizador',
+    corpo: `<label for="u-nome">Nome</label>
+      <input id="u-nome" value="${esc(u.nome)}" required>
+      <label for="u-papel">Papel</label>
+      <select id="u-papel">
+        <option value="assistente" ${u.papel === 'assistente' ? 'selected' : ''}>Assistente</option>
+        <option value="admin" ${u.papel === 'admin' ? 'selected' : ''}>Administrador</option></select>
+      <label class="check"><input id="u-act" type="checkbox" ${u.activo ? 'checked' : ''}> Conta activa</label>`,
+    handler: async form => {
+      const { error } = await S.sb.from('perfis').update({
+        nome: $('#u-nome', form).value.trim(), papel: $('#u-papel', form).value, activo: $('#u-act', form).checked
+      }).eq('id', u.id);
+      if (error) throw new Error(erroLegivel(error));
+      toast('Utilizador actualizado.'); viewUtilizadores();
+    }
+  });
+}
+
+arrancar();
+</script>
+</body>
+</html>
